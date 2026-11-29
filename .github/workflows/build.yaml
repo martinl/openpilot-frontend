@@ -132,16 +132,18 @@ jobs:
             VITE_APP_GIT_SHA=${{ github.event_name == 'push' && github.sha || github.event.pull_request.head.sha }}
             VITE_APP_GIT_TIMESTAMP=${{ env.GIT_TIMESTAMP }}
             SENTRY_RELEASE=${{ github.event_name == 'push' && github.sha || github.event.pull_request.head.sha }}
+            CACHE_BUST=${{ github.run_id }}-${{ github.run_attempt }}
           secrets: ${{ secrets.SENTRY_AUTH_TOKEN != '' && format('sentry_auth_token={0}', secrets.SENTRY_AUTH_TOKEN) || '' }}
           builder: ${{ steps.buildx.outputs.name }}
           context: .
           platforms: linux/amd64
+          pull: true
           load: true
           push: false
           tags: local/frontend:scan
           labels: ${{ steps.meta.outputs.labels }}
-          cache-from: type=gha
-          cache-to: type=gha,mode=max
+          cache-from: type=gha,scope=frontend
+          cache-to: type=gha,mode=max,scope=frontend
 
       - name: Scan container image for vulnerabilities
         uses: aquasecurity/trivy-action@v0.36.0
@@ -170,6 +172,7 @@ jobs:
             VITE_APP_GIT_SHA=${{ github.sha }}
             VITE_APP_GIT_TIMESTAMP=${{ env.GIT_TIMESTAMP }}
             SENTRY_RELEASE=${{ github.sha }}
+            CACHE_BUST=${{ github.run_id }}-${{ github.run_attempt }}
           secrets: ${{ secrets.SENTRY_AUTH_TOKEN != '' && format('sentry_auth_token={0}', secrets.SENTRY_AUTH_TOKEN) || '' }}
           builder: ${{ steps.buildx.outputs.name }}
           context: .
@@ -177,4 +180,4 @@ jobs:
           push: true
           tags: ${{ steps.meta.outputs.tags }}
           labels: ${{ steps.meta.outputs.labels }}
-          cache-from: type=gha
+          cache-from: type=gha,scope=frontend
