@@ -1,6 +1,7 @@
 import type { Route } from '~/api/types'
 import { getRouteDuration } from '~/utils/format'
 import { cachedFetch } from './cache'
+import { routeAssetUrl } from './route-assets'
 
 export interface GPSPathPoint {
   t: number
@@ -79,7 +80,7 @@ export interface RouteStatistics {
 
 const getDerived = async <T>(route: Route, fn: string): Promise<T[]> => {
   if (!route) return []
-  const urls = Array.from({ length: route.maxqlog + 1 }, (_, i) => `${route.url}/${i}/${fn}`)
+  const urls = Array.from({ length: route.maxqlog + 1 }, (_, i) => routeAssetUrl(route, i, fn))
   const results = urls.map((url) =>
     cachedFetch(url)
       .then((res) => (res.ok ? (res.json() as T) : undefined))

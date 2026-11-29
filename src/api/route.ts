@@ -12,6 +12,30 @@ export const getRoute = (routeName: Route['fullname']) => fetcher<Route>(`/v1/ro
 
 export const getRouteShareSignature = (routeName: string) => fetcher<RouteShareSignature>(`/v1/route/${routeName}/share_signature`)
 
+const signatureCache = new Map<string, Promise<RouteShareSignature | null>>()
+
+// Returns a copy of `route` with `share_sig` populated, fetching `/share_signature`
+// at most once per route when the route object came from an endpoint (e.g. getRoute)
+// that omits `share_sig`. Failed/empty lookups are evicted so retries can recover.
+export const ensureRouteSig = async (route: Route): Promise<Route> => {
+  if (route.share_sig) return route
+
+  let pending = signatureCache.get(route.fullname)
+  if (!pending) {
+    pending = getRouteShareSignature(route.fullname)
+      .then((sig) => (sig?.sig ? sig : null))
+      .catch(() => null)
+      .then((sig) => {
+        if (!sig) signatureCache.delete(route.fullname)
+        return sig
+      })
+    signatureCache.set(route.fullname, pending)
+  }
+
+  const sig = await pending
+  return sig ? { ...route, share_sig: sig.sig, share_exp: sig.exp } : route
+}
+
 export const createQCameraStreamUrl = (routeName: Route['fullname'], signature: RouteShareSignature): string =>
   `${API_URL}/v1/route/${routeName}/qcamera.m3u8?${new URLSearchParams(signature).toString()}`
 

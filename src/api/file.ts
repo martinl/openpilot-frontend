@@ -12,10 +12,9 @@ import type {
   UploadQueueItem,
 } from '~/api/types'
 import { fetcher } from '.'
-import { accessToken } from '~/api/auth/client'
 import { API_URL } from '~/api/config'
 import { makeAthenaCall } from '~/api/athena'
-import { parseRouteName } from '~/api/route'
+import { getRouteShareSignature, parseRouteName } from '~/api/route'
 
 export type DownloadVideoType = 'fcamera' | 'dcamera' | 'ecamera'
 export type DownloadVideoStage = 'processing' | 'downloading'
@@ -51,7 +50,8 @@ export const downloadStitchedVideo = async (
   opts: DownloadStitchedVideoOptions = {},
 ): Promise<void> => {
   const { dongleId, routeId } = parseRouteName(routeName)
-  const url = `${API_URL}/connectdata/download/${dongleId}/${routeId}/${type}?sig=${accessToken() ?? ''}`
+  const signature = await getRouteShareSignature(routeName)
+  const url = `${API_URL}/connectdata/download/${dongleId}/${routeId}/${type}?sig=${encodeURIComponent(signature.sig)}`
   const filename = `${dongleId}_${routeId}_${type}.mp4`
   const emitProgress = (percent: number, etaSeconds: number | null) => {
     opts.onProgress?.({ percent: clampProgress(percent), etaSeconds })

@@ -116,7 +116,7 @@ describe('Demo mode', () => {
       if (url.includes('/share_signature')) return jsonResponse({ exp: '9999999999', sig: 'demosig' })
       if (url.includes('/files')) return jsonResponse({ cameras: [], dcameras: [], ecameras: [], logs: [] })
       if (url.includes('/v1/route/')) return jsonResponse(DEMO_ROUTE)
-      if (url.endsWith('/events.json') || url.endsWith('/coords.json')) return jsonResponse([])
+      if (url.includes('/events.json') || url.includes('/coords.json')) return jsonResponse([])
       if (url.includes('/ws/')) return jsonResponse({ jsonrpc: '2.0', id: 0, result: {} })
       return originalFetch(input, init)
     })
