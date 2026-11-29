@@ -1,5 +1,6 @@
 /// <reference lib="webworker" />
 import { cachedFetch } from './cache'
+import { routeAssetUrl } from './route-assets'
 import type { Route } from './types'
 
 type WorkerRequest = { id: number; route: Route }
@@ -32,7 +33,7 @@ ctx.addEventListener('message', (e: MessageEvent<WorkerRequest>) => {
 })
 
 async function fetchSprites(route: Route): Promise<SpriteResult> {
-  const urls = Array.from({ length: route.maxqlog + 1 }, (_, i) => `${route.url}/${i}/sprite.jpg`)
+  const urls = Array.from({ length: route.maxqlog + 1 }, (_, i) => routeAssetUrl(route, i, 'sprite.jpg'))
   const blobs = await Promise.all(urls.map(fetchBlob))
 
   const segmentBlobs: (Blob | null)[] = []

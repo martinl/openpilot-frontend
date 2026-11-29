@@ -1,5 +1,6 @@
 import EventsWorker from './events.worker?worker'
 import type { TimelineEvent } from './derived'
+import { ensureRouteSig } from './route'
 import type { Route } from './types'
 
 type WorkerResponse = { id: number; timeline?: TimelineEvent[]; error?: string }
@@ -61,12 +62,12 @@ function pumpQueue() {
   }
 }
 
-function dispatch(entry: QueueEntry) {
+function postToWorker(entry: QueueEntry, route: Route) {
   const id = nextId++
   // The route comes from tanstack solid-query as a Solid store proxy, which
   // postMessage's structured clone can't serialize. JSON round-trip gives us
   // a plain object — Route is all primitives + primitive arrays, so this is lossless.
-  const plainRoute = JSON.parse(JSON.stringify(entry.route)) as Route
+  const plainRoute = JSON.parse(JSON.stringify(route)) as Route
   pending.set(id, entry.pending)
   try {
     getWorker().postMessage({ id, route: plainRoute })
@@ -77,6 +78,21 @@ function dispatch(entry: QueueEntry) {
     entry.pending.reject(err)
     pumpQueue()
   }
+}
+
+function dispatch(entry: QueueEntry) {
+  if (entry.route.share_sig) {
+    postToWorker(entry, entry.route)
+    return
+  }
+  void ensureRouteSig(entry.route).then((signedRoute) => {
+    if (entry.cancelled) {
+      activeCount--
+      pumpQueue()
+      return
+    }
+    postToWorker(entry, signedRoute)
+  })
 }
 
 function getWorker(): Worker {

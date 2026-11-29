@@ -75,6 +75,8 @@ export interface Route {
   procqlog: number
   segment_end_times: number[]
   segment_start_times: number[]
+  share_exp?: string
+  share_sig?: string // signature for route-derived files; may be empty (resolved via ensureRouteSig)
   start_lat: number // default to 0
   start_lng: number // default to 0
   start_time: string | number | null

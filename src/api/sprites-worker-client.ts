@@ -1,4 +1,5 @@
 import SpritesWorker from './sprites.worker?worker'
+import { ensureRouteSig } from './route'
 import type { Route } from './types'
 
 type SpriteResult = {
@@ -64,9 +65,9 @@ function pumpQueue() {
   }
 }
 
-function dispatch(entry: QueueEntry) {
+function postToWorker(entry: QueueEntry, route: Route) {
   const id = nextId++
-  const plainRoute = JSON.parse(JSON.stringify(entry.route)) as Route
+  const plainRoute = JSON.parse(JSON.stringify(route)) as Route
   pending.set(id, entry.pending)
   try {
     getWorker().postMessage({ id, route: plainRoute })
@@ -77,6 +78,21 @@ function dispatch(entry: QueueEntry) {
     entry.pending.reject(err)
     pumpQueue()
   }
+}
+
+function dispatch(entry: QueueEntry) {
+  if (entry.route.share_sig) {
+    postToWorker(entry, entry.route)
+    return
+  }
+  void ensureRouteSig(entry.route).then((signedRoute) => {
+    if (entry.cancelled) {
+      activeCount--
+      pumpQueue()
+      return
+    }
+    postToWorker(entry, signedRoute)
+  })
 }
 
 function blobsToUrls(result: SpriteResult): RouteSprites {

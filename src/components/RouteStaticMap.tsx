@@ -3,6 +3,7 @@ import type { JSXElement, VoidComponent } from 'solid-js'
 import clsx from 'clsx'
 
 import { type GPSPathPoint, getCoords } from '~/api/derived'
+import { ensureRouteSig } from '~/api/route'
 import { type Coords, type MapStyleChoice, getPathStaticMapUrl } from '~/map'
 import { getCurrentMapStyleChoice, useMapStylePreference } from '~/map/preferences'
 import { getThemeId } from '~/theme'
@@ -50,7 +51,10 @@ type RouteStaticMapProps = {
 }
 
 const RouteStaticMap: VoidComponent<RouteStaticMapProps> = (props) => {
-  const [coords] = createResource(() => props.route, getCoords)
+  const [coords] = createResource(
+    () => props.route,
+    (route) => ensureRouteSig(route).then(getCoords),
+  )
   const [mapStyle, setMapStyle] = useMapStylePreference()
   const [url] = createResource(
     () => [coords(), mapStyle()] as const,

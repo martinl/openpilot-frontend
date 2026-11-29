@@ -21,9 +21,10 @@ RUN --mount=type=secret,id=sentry_auth_token,required=false \
   find /app/dist -name '*.map' -delete
 
 # *** final image (non-root, port 8080) ***
-FROM nginxinc/nginx-unprivileged:1.27-alpine
+FROM nginx/nginx-unprivileged:1.30-alpine
 USER 0
-RUN apk upgrade --no-cache \
+ARG CACHE_BUST=dev
+RUN : "${CACHE_BUST}" && apk upgrade -U --no-cache \
   && rm -rf /usr/share/nginx/html/* \
   && chown -R 101:101 /usr/share/nginx/html
 

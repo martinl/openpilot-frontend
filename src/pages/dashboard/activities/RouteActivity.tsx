@@ -6,7 +6,7 @@ import { isSignedIn } from '~/api/auth/client'
 import { getTimelineEvents } from '~/api/derived'
 import { getDevice } from '~/api/devices'
 import { getProfile } from '~/api/profile'
-import { getRoute } from '~/api/route'
+import { ensureRouteSig, getRoute } from '~/api/route'
 import { getRouteSpritesInWorker, type RouteSprites } from '~/api/sprites-worker-client'
 import Button from '~/components/material/Button'
 import Icon from '~/components/material/Icon'
@@ -40,7 +40,7 @@ const RouteActivity: VoidComponent<RouteActivityProps> = (props) => {
 
   const selection = () => ({ startTime: props.startTime, endTime: props.endTime })
 
-  const [events] = createResource(route, getTimelineEvents, { initialValue: [] })
+  const [events] = createResource(route, (r) => ensureRouteSig(r).then(getTimelineEvents), { initialValue: [] })
 
   const [sprites, setSprites] = createSignal<RouteSprites | undefined>(undefined)
   createEffect(() => {
