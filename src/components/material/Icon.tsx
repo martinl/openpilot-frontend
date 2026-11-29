@@ -6,8 +6,8 @@ import clsx from 'clsx'
 // biome-ignore format: the array should not be formatted
 export const Icons = [
   'add', 'arrow_back', 'arrow_upward', 'camera', 'check', 'chevron_right', 'clear', 'close', 'delete', 'description', 'directions_car', 'download', 'error',
-  'expand_more', 'file_copy', 'flag', 'home', 'info', 'keyboard_arrow_down', 'keyboard_arrow_up', 'local_fire_department', 'logout', 'menu', 'movie', 'my_location',
-  'open_in_new', 'payments', 'person', 'progress_activity', 'satellite_alt', 'search', 'settings', 'upload', 'videocam', 'refresh',
+  'expand_more', 'file_copy', 'flag', 'fullscreen', 'fullscreen_exit', 'home', 'info', 'keyboard_arrow_down', 'keyboard_arrow_up', 'local_fire_department', 'logout', 'menu', 'movie', 'my_location',
+  'open_in_new', 'payments', 'person', 'progress_activity', 'satellite_alt', 'search', 'settings', 'upload', 'videocam', 'volume_off', 'volume_up', 'refresh',
   'login', 'person_off', 'autorenew', 'close_small', 'pause', 'play_arrow', 'clear_all', 'share', 'terminal', 'bolt',
 ] as const
 
