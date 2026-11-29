@@ -7,6 +7,7 @@ import Icon from '~/components/material/Icon'
 import IconButton from '~/components/material/IconButton'
 import TopAppBar from '~/components/material/TopAppBar'
 import { appConfig } from '~/config'
+import { addFullscreenChangeListener, exitElementFullscreen, isFullscreenActive, requestElementFullscreen } from '~/utils/fullscreen'
 
 type CameraKey = 'wideRoad' | 'driver'
 type QualityKey = 'auto' | 'high' | 'med' | 'low'
@@ -45,12 +46,19 @@ const LiveVideoPlayer: VoidComponent<{
 }> = (props) => {
   let hostRef!: HTMLDivElement
   let videoEl: HTMLVideoElement | undefined
+  const [scale, setScale] = createSignal(1)
+  const [pan, setPan] = createSignal({ x: 0, y: 0 })
+
+  const resetZoom = () => {
+    setScale(1)
+    setPan({ x: 0, y: 0 })
+  }
 
   onMount(() => {
     // Create <video> imperatively via document.createElement to avoid Safari's
     // WebKit <template>.cloneNode(true) black-screen bug on MediaStreams.
     const video = document.createElement('video')
-    video.className = 'size-full object-contain bg-black'
+    video.className = 'size-full object-contain bg-black origin-center transition-transform duration-75'
     video.setAttribute('playsinline', '')
     video.setAttribute('webkit-playsinline', '')
     video.setAttribute('muted', '')
@@ -61,6 +69,61 @@ const LiveVideoPlayer: VoidComponent<{
     hostRef.appendChild(video)
     videoEl = video
     props.onVideoElement?.(video)
+
+    let pinchStartDist = 0
+    let pinchStartScale = 1
+    let dragStart: { x: number; y: number; panX: number; panY: number } | null = null
+    let lastTap = 0
+
+    const dist = (t: TouchList) => Math.hypot(t[0].clientX - t[1].clientX, t[0].clientY - t[1].clientY)
+
+    const onTouchStart = (e: TouchEvent) => {
+      if (e.touches.length === 2) {
+        dragStart = null
+        pinchStartDist = dist(e.touches)
+        pinchStartScale = scale()
+      } else if (e.touches.length === 1) {
+        const now = Date.now()
+        if (now - lastTap < 280) {
+          resetZoom()
+          lastTap = 0
+          return
+        }
+        lastTap = now
+        if (scale() > 1) {
+          dragStart = { x: e.touches[0].clientX, y: e.touches[0].clientY, panX: pan().x, panY: pan().y }
+        }
+      }
+    }
+
+    const onTouchMove = (e: TouchEvent) => {
+      if (e.touches.length === 2 && pinchStartDist > 0) {
+        e.preventDefault()
+        const next = Math.min(4, Math.max(1, pinchStartScale * (dist(e.touches) / pinchStartDist)))
+        setScale(next)
+        if (next <= 1.01) setPan({ x: 0, y: 0 })
+      } else if (e.touches.length === 1 && dragStart && scale() > 1) {
+        e.preventDefault()
+        setPan({
+          x: dragStart.panX + (e.touches[0].clientX - dragStart.x),
+          y: dragStart.panY + (e.touches[0].clientY - dragStart.y),
+        })
+      }
+    }
+
+    const onTouchEnd = (e: TouchEvent) => {
+      if (e.touches.length < 2) pinchStartDist = 0
+      if (e.touches.length === 0) dragStart = null
+    }
+
+    hostRef.addEventListener('touchstart', onTouchStart, { passive: true })
+    hostRef.addEventListener('touchmove', onTouchMove, { passive: false })
+    hostRef.addEventListener('touchend', onTouchEnd)
+    onCleanup(() => {
+      hostRef.removeEventListener('touchstart', onTouchStart)
+      hostRef.removeEventListener('touchmove', onTouchMove)
+      hostRef.removeEventListener('touchend', onTouchEnd)
+    })
   })
 
   createEffect(() => {
@@ -68,10 +131,17 @@ const LiveVideoPlayer: VoidComponent<{
     const stream = props.stream
     if (videoEl.srcObject !== stream) {
       videoEl.srcObject = stream
+      resetZoom()
     }
     if (stream) {
       void videoEl.play().catch(() => {})
     }
+  })
+
+  createEffect(() => {
+    if (!videoEl) return
+    const { x, y } = pan()
+    videoEl.style.transform = `translate(${x}px, ${y}px) scale(${scale()})`
   })
 
   onCleanup(() => {
@@ -83,7 +153,19 @@ const LiveVideoPlayer: VoidComponent<{
     }
   })
 
-  return <div ref={hostRef} class="relative aspect-video w-full overflow-hidden rounded-lg bg-black" />
+  return (
+    <div ref={hostRef} class="relative aspect-video w-full touch-none overflow-hidden rounded-lg bg-black">
+      <Show when={scale() > 1.02}>
+        <button
+          type="button"
+          onClick={resetZoom}
+          class="absolute left-3 top-3 z-10 rounded-full bg-black/60 px-2.5 py-1 font-mono text-xs text-white backdrop-blur-sm"
+        >
+          {scale().toFixed(1)}x &middot; Tap to reset
+        </button>
+      </Show>
+    </div>
+  )
 }
 
 const LiveViewActivity: VoidComponent<{ dongleId: string }> = (props) => {
@@ -93,8 +175,11 @@ const LiveViewActivity: VoidComponent<{ dongleId: string }> = (props) => {
   const [stream, setStream] = createSignal<MediaStream | null>(null)
   const [activeCamera, setActiveCamera] = createSignal<CameraKey>('wideRoad')
   const [quality, setQuality] = createSignal<QualityKey>('auto')
+  const [videoPaused, setVideoPaused] = createSignal(false)
+  const [fullscreen, setFullscreen] = createSignal(false)
   const [rttMs, setRttMs] = createSignal<number | null>(null)
 
+  let playerContainerRef!: HTMLDivElement
   let pc: RTCPeerConnection | null = null
   let dc: RTCDataChannel | null = null
   let connectionTimer: number | undefined
@@ -132,6 +217,7 @@ const LiveViewActivity: VoidComponent<{ dongleId: string }> = (props) => {
       pc = null
     }
     setStream(null)
+    setVideoPaused(false)
     setConnState(nextState)
     setStatus(null)
     if (reason) setError(reason)
@@ -279,6 +365,20 @@ const LiveViewActivity: VoidComponent<{ dongleId: string }> = (props) => {
     sendDc('livestreamSettings', { quality: next })
   }
 
+  const toggleVideoPause = () => {
+    const nextPaused = !videoPaused()
+    setVideoPaused(nextPaused)
+    sendDc('livestreamVideoEnable', { enabled: !nextPaused })
+  }
+
+  const toggleFullscreen = () => {
+    if (isFullscreenActive()) {
+      exitElementFullscreen()
+    } else if (playerContainerRef) {
+      requestElementFullscreen(playerContainerRef, videoEl)
+    }
+  }
+
   const saveScreenshot = () => {
     if (!videoEl || !videoEl.videoWidth) return
     const canvas = document.createElement('canvas')
@@ -294,6 +394,7 @@ const LiveViewActivity: VoidComponent<{ dongleId: string }> = (props) => {
   }
 
   onMount(() => {
+    const removeFullscreenListener = addFullscreenChangeListener(() => setFullscreen(isFullscreenActive()))
     const onVisibility = () => {
       if (document.hidden && connState() === 'connected') {
         teardown('disconnected')
@@ -302,6 +403,7 @@ const LiveViewActivity: VoidComponent<{ dongleId: string }> = (props) => {
     document.addEventListener('visibilitychange', onVisibility)
     onCleanup(() => {
       cleanedUp = true
+      removeFullscreenListener()
       document.removeEventListener('visibilitychange', onVisibility)
       teardown('disconnected')
     })
@@ -341,13 +443,21 @@ const LiveViewActivity: VoidComponent<{ dongleId: string }> = (props) => {
             </div>
           }
         >
-          <div class="relative">
+          <div ref={playerContainerRef} class="relative">
             <LiveVideoPlayer
               stream={stream()}
               onVideoElement={(el) => {
                 videoEl = el
               }}
             />
+            <Show when={videoPaused() && isConnected()}>
+              <div class="absolute inset-0 flex flex-col items-center justify-center gap-3 rounded-lg bg-black/55 text-white">
+                <span class="text-sm font-medium">Stream paused</span>
+                <Button color="primary" leading={<Icon name="play_arrow" />} onClick={toggleVideoPause}>
+                  Resume
+                </Button>
+              </div>
+            </Show>
             <Show when={isConnecting() && !stream()}>
               <div class="absolute inset-0 flex flex-col items-center justify-center gap-3 rounded-lg bg-black/70 text-white">
                 <Icon name="autorenew" class="animate-spin" size="40" />
@@ -391,7 +501,23 @@ const LiveViewActivity: VoidComponent<{ dongleId: string }> = (props) => {
               <For each={QUALITIES}>{(q) => <option value={q.key}>{q.label}</option>}</For>
             </select>
 
+            <IconButton
+              name={videoPaused() ? 'play_arrow' : 'pause'}
+              title={videoPaused() ? 'Resume stream' : 'Pause stream'}
+              aria-label={videoPaused() ? 'Resume stream' : 'Pause stream'}
+              disabled={!isConnected()}
+              onClick={toggleVideoPause}
+            />
+
             <IconButton name="camera" title="Save screenshot" aria-label="Save screenshot" disabled={!stream()} onClick={saveScreenshot} />
+
+            <IconButton
+              name={fullscreen() ? 'fullscreen_exit' : 'fullscreen'}
+              title={fullscreen() ? 'Exit fullscreen' : 'Fullscreen'}
+              aria-label={fullscreen() ? 'Exit fullscreen' : 'Fullscreen'}
+              disabled={!stream()}
+              onClick={toggleFullscreen}
+            />
 
             <Show
               when={isConnected() || isConnecting()}
