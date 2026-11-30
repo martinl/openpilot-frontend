@@ -18,7 +18,8 @@ type RouteVideoPlayerProps = {
 const ERROR_MISSING_SEGMENT = 'This video segment has not uploaded yet or has been deleted.'
 const ERROR_UNSUPPORTED_BROWSER = 'This browser does not support Media Source Extensions API.'
 
-const SPEEDS = [1, 2, 4, 8] as const
+const NATIVE_HLS_SPEEDS: readonly number[] = [1, 2]
+const MSE_HLS_SPEEDS: readonly number[] = [1, 2, 4, 8]
 
 const isEditableTarget = (target: EventTarget | null): boolean => {
   if (!(target instanceof HTMLElement)) return false
@@ -42,6 +43,8 @@ const RouteVideoPlayer: VoidComponent<RouteVideoPlayerProps> = (props) => {
   const [videoLoading, setVideoLoading] = createSignal(true)
   const [errorMessage, setErrorMessage] = createSignal<string>('')
 
+  const speeds = () => (hls() ? MSE_HLS_SPEEDS : NATIVE_HLS_SPEEDS)
+
   const applySpeed = (next: number) => {
     setPlaybackRate(next)
     video.playbackRate = next
@@ -51,7 +54,8 @@ const RouteVideoPlayer: VoidComponent<RouteVideoPlayerProps> = (props) => {
 
   const cycleSpeed = (e: Event) => {
     e.stopPropagation()
-    const next = SPEEDS[(SPEEDS.indexOf(playbackRate() as (typeof SPEEDS)[number]) + 1) % SPEEDS.length]
+    const list = speeds()
+    const next = list[(list.indexOf(playbackRate()) + 1) % list.length]
     applySpeed(next)
   }
 
@@ -166,13 +170,15 @@ const RouteVideoPlayer: VoidComponent<RouteVideoPlayerProps> = (props) => {
           video.currentTime = Math.min(video.duration || Infinity, video.currentTime + (e.key === 'l' ? 10 : 5))
           break
         case '[': {
-          const idx = SPEEDS.indexOf(playbackRate() as (typeof SPEEDS)[number])
-          if (idx > 0) applySpeed(SPEEDS[idx - 1])
+          const list = speeds()
+          const idx = list.indexOf(playbackRate())
+          if (idx > 0) applySpeed(list[idx - 1])
           break
         }
         case ']': {
-          const idx = SPEEDS.indexOf(playbackRate() as (typeof SPEEDS)[number])
-          if (idx < SPEEDS.length - 1) applySpeed(SPEEDS[idx + 1])
+          const list = speeds()
+          const idx = list.indexOf(playbackRate())
+          if (idx >= 0 && idx < list.length - 1) applySpeed(list[idx + 1])
           break
         }
         case 'm':
