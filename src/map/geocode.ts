@@ -87,6 +87,9 @@ async function flushQueue() {
 }
 
 export async function reverseGeocode(position: Position): Promise<ReverseGeocodingFeature | null> {
+  if (!Number.isFinite(position[0]) || !Number.isFinite(position[1])) {
+    return null
+  }
   if (Math.abs(position[0]) < 0.001 && Math.abs(position[1]) < 0.001) {
     return null
   }

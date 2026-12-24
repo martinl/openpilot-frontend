@@ -6,6 +6,11 @@ describe('reverseGeocode', () => {
   test('return null if coords are [0, 0]', async () => {
     expect(await reverseGeocode([0, 0])).toBeNull()
   })
+
+  test('return null if coords are non-finite', async () => {
+    expect(await reverseGeocode([undefined as unknown as number, undefined as unknown as number])).toBeNull()
+    expect(await reverseGeocode([Number.NaN, 51.5])).toBeNull()
+  })
 })
 
 describe('getFullAddress', () => {

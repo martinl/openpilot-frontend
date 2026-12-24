@@ -101,7 +101,7 @@ const DeviceLocation: VoidComponent<DeviceLocationProps> = (props) => {
       const foundLocations: Location[] = []
 
       const location = deviceLocation()
-      if (location) {
+      if (location && Number.isFinite(location.lat) && Number.isFinite(location.lng)) {
         const address = await getFullAddress([location.lng, location.lat])
         const deviceLoc: Location = {
           lat: location.lat,
