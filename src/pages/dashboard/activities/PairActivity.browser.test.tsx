@@ -1,6 +1,7 @@
 import { afterEach, describe, expect, test, vi } from 'vitest'
 import { render, waitFor } from '@solidjs/testing-library'
 import { createMemoryHistory, MemoryRouter, Route } from '@solidjs/router'
+import QrScanner from 'qr-scanner'
 
 import PairActivity from './PairActivity'
 
@@ -38,6 +39,7 @@ describe('PairActivity QR scanner', () => {
     const stream = createSyntheticCameraStream()
     const tracks = stream.getTracks()
     const stopSpies = tracks.map((track) => vi.spyOn(track, 'stop'))
+    const scanImageSpy = vi.spyOn(QrScanner, 'scanImage')
 
     vi.spyOn(navigator.mediaDevices, 'getUserMedia').mockResolvedValue(stream)
     vi.spyOn(navigator.mediaDevices, 'enumerateDevices').mockResolvedValue([
@@ -88,6 +90,14 @@ describe('PairActivity QR scanner', () => {
     expect(videoAfterRaf!.style.width).not.toBe('0px')
     expect(videoAfterRaf!.style.height).not.toBe('0px')
     expect(document.querySelector('#video-container .scan-region-highlight')).toBeTruthy()
+
+    // qr-scanner must actually start its frame-decoding loop after the camera starts playing.
+    await waitFor(
+      () => {
+        expect(scanImageSpy).toHaveBeenCalled()
+      },
+      { timeout: 5000 },
+    )
 
     // Camera selector should appear when multiple cameras exist
     await waitFor(() => {

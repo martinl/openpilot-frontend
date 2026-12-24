@@ -55,6 +55,7 @@ const QrScannerView: VoidComponent<{
   let videoRef: HTMLVideoElement | undefined
   let qrScanner: QrScanner | undefined
   let cleanedUp = false
+  let scannerStarted = false
 
   const [cameras, setCameras] = createSignal<QrScanner.Camera[]>([])
   const [selectedCamera, setSelectedCamera] = createSignal<string>('')
@@ -68,13 +69,14 @@ const QrScannerView: VoidComponent<{
 
   const handleLoadedMetadata = () => {
     markReady()
-    if (videoRef?.paused) {
+    if (scannerStarted && videoRef?.paused) {
       void videoRef.play().catch(() => {})
     }
   }
 
-  const startStream = async (deviceId?: string) => {
+  const startStream = async (deviceId?: string, autoPlay = true) => {
     if (!videoRef) return
+    videoRef.pause()
     stopVideoTracks(videoRef)
     const stream = await openCameraStream(deviceId)
     if (cleanedUp || !videoRef) {
@@ -82,8 +84,10 @@ const QrScannerView: VoidComponent<{
       return
     }
     videoRef.srcObject = stream
-    await videoRef.play()
-    markReady()
+    if (autoPlay) {
+      await videoRef.play()
+      markReady()
+    }
   }
 
   const handleCameraChange = (cameraId: string) => {
@@ -110,8 +114,6 @@ const QrScannerView: VoidComponent<{
     video.setAttribute('playsinline', '')
     video.setAttribute('webkit-playsinline', '')
     video.setAttribute('muted', '')
-    video.setAttribute('autoplay', '')
-    video.autoplay = true
     video.muted = true
     video.playsInline = true
     video.addEventListener('loadedmetadata', handleLoadedMetadata)
@@ -139,7 +141,9 @@ const QrScannerView: VoidComponent<{
     // Support both dark-on-light and light-on-dark QR codes.
     qrScanner.setInversionMode('both')
 
-    void startStream()
+    // Defer playback until qrScanner.start() sets _active = true; otherwise the
+    // initial 'play' event fires too early and qr-scanner never starts its scan loop.
+    void startStream(undefined, false)
       .then(async () => {
         if (cleanedUp) {
           try {
@@ -148,6 +152,7 @@ const QrScannerView: VoidComponent<{
           stopVideoTracks(videoRef)
           return
         }
+        scannerStarted = true
         await qrScanner?.start()
         if (cleanedUp) {
           try {
@@ -156,6 +161,7 @@ const QrScannerView: VoidComponent<{
           stopVideoTracks(videoRef)
           return
         }
+        markReady()
         try {
           const available = await QrScanner.listCameras(false)
           if (cleanedUp) return
