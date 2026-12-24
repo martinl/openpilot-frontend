@@ -178,16 +178,24 @@ const Sidebar: VoidComponent<{ devices: Device[] | undefined; dongleId: string |
       <div class="relative border-t border-surface-container p-3">
         <Show when={accountOpen()}>
           <div class="absolute inset-x-3 bottom-full z-20 mb-1 overflow-hidden rounded-xl bg-surface-container-high py-1 shadow-xl">
-            <a
-              href={USERADMIN_URL}
-              target="_blank"
-              rel="noreferrer"
-              onClick={go}
-              class="flex items-center gap-2 px-3 py-2 hover:bg-surface-container-highest"
-            >
-              <Icon class="text-on-surface-variant" name="open_in_new" size="20" />
-              <span class="text-sm text-on-surface">Useradmin</span>
-            </a>
+            <Show when={profile()?.superuser}>
+              <A href="/admin" onClick={go} class="flex items-center gap-2 px-3 py-2 hover:bg-surface-container-highest">
+                <Icon class="text-on-surface-variant" name="terminal" size="20" />
+                <span class="text-sm text-on-surface">Admin</span>
+              </A>
+            </Show>
+            <Show when={USERADMIN_URL}>
+              <a
+                href={USERADMIN_URL}
+                target="_blank"
+                rel="noreferrer"
+                onClick={go}
+                class="flex items-center gap-2 px-3 py-2 hover:bg-surface-container-highest"
+              >
+                <Icon class="text-on-surface-variant" name="open_in_new" size="20" />
+                <span class="text-sm text-on-surface">Useradmin</span>
+              </a>
+            </Show>
             <A
               href="/logout"
               onClick={go}

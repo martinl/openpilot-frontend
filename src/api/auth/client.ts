@@ -55,5 +55,12 @@ export function isSignedIn(): boolean {
 }
 
 export function signOut(): void {
+  const token = accessToken()
   setAccessToken(null)
+  const headers: Record<string, string> = token ? { Authorization: `JWT ${token}` } : {}
+  void fetch(`${API_URL}/auth/logout`, {
+    method: 'POST',
+    credentials: 'include',
+    headers,
+  }).catch(() => {})
 }
