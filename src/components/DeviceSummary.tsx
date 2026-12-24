@@ -6,6 +6,7 @@ import { getDeviceStats } from '~/api/devices'
 import type { Route } from '~/api/types'
 import Icon from '~/components/material/Icon'
 import { formatDistance, formatDuration } from '~/utils/format'
+import { safeHttpUrl } from '~/utils/url'
 
 const Card: ParentComponent<{ title: string; trailing?: JSX.Element }> = (props) => (
   <div class="flex flex-col gap-3">
@@ -113,7 +114,7 @@ const DeviceSummary: VoidComponent<{ dongleId: string }> = (props) => {
       <Card title="Vehicle info">
         <Row label="Dongle ID" value={props.dongleId} mono copy />
         <Row label="Vehicle" value={route()?.platform || undefined} mono copy />
-        <Row label="Repo" value={repo()} href={route()?.git_remote || undefined} />
+        <Row label="Repo" value={repo()} href={safeHttpUrl(route()?.git_remote)} />
         <Row label="Branch" value={route()?.git_branch || undefined} mono copy />
         <Row label="Commit" value={route()?.git_commit?.slice(0, 7) || undefined} mono copy />
         <Row label="Version" value={route()?.version || undefined} mono copy />

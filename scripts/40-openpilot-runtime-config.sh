@@ -1,11 +1,15 @@
 #!/bin/sh
 set -eu
 
-API_HOST="${API_ENDPOINT:-${API_HOST:-http://localhost:3112}}"
-ATHENA_HOST="${ATHENA_ENDPOINT:-${ATHENA_HOST:-http://localhost:3112}}"
-USERADMIN_HOST_URL="${USERADMIN_URL:-${USERADMIN_HOST:-http://localhost:3112}}"
-GITHUB_CLIENT_ID="${GITHUB_CLIENT:-${GITHUB_CLIENT_ID:-}}"
-MAPBOX_ACCESS_TOKEN="${MAPBOX_TOKEN:-}"
+js_escape() {
+  printf '%s' "$1" | tr -d '\r\n' | sed -e 's/\\/\\\\/g' -e 's/"/\\"/g' -e 's/<\//<\\\//g'
+}
+
+API_HOST="$(js_escape "${API_ENDPOINT:-${API_HOST:-http://localhost:3112}}")"
+ATHENA_HOST="$(js_escape "${ATHENA_ENDPOINT:-${ATHENA_HOST:-http://localhost:3112}}")"
+USERADMIN_HOST_URL="$(js_escape "${USERADMIN_URL:-${USERADMIN_HOST:-http://localhost:3112}}")"
+GITHUB_CLIENT_ID="$(js_escape "${GITHUB_CLIENT:-${GITHUB_CLIENT_ID:-}}")"
+MAPBOX_ACCESS_TOKEN="$(js_escape "${MAPBOX_TOKEN:-}")"
 
 cat <<JSEOF > /usr/share/nginx/html/config.js
 window.__APP_CONFIG__ = {

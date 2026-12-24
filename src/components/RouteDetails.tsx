@@ -2,6 +2,7 @@ import { createSignal, Show, type VoidComponent } from 'solid-js'
 
 import type { Route } from '~/api/types'
 import Icon from '~/components/material/Icon'
+import { safeHttpUrl } from '~/utils/url'
 
 const CopyRow: VoidComponent<{ label: string; value: string | undefined; href?: string; mono?: boolean }> = (props) => {
   const [copied, setCopied] = createSignal(false)
@@ -53,7 +54,7 @@ const RouteDetails: VoidComponent<{ routeName: string; route: Route | undefined;
         <CopyRow label="Route" value={props.routeName} mono />
         <CopyRow label="Dongle ID" value={props.dongleId} mono />
         <CopyRow label="Vehicle" value={props.route?.platform || undefined} mono />
-        <CopyRow label="Repo" value={repo()} href={props.route?.git_remote || undefined} />
+        <CopyRow label="Repo" value={repo()} href={safeHttpUrl(props.route?.git_remote)} />
         <CopyRow label="Branch" value={props.route?.git_branch || undefined} mono />
         <CopyRow label="Commit" value={commit()} mono />
         <CopyRow label="Version" value={props.route?.version || undefined} mono />
