@@ -111,6 +111,9 @@ export default defineConfig({
       },
       {
         extends: true,
+        optimizeDeps: {
+          include: ['@sentry/solid', 'solid-devtools/setup'],
+        },
         test: {
           include: ['**/*.browser.{test,spec}.{ts,tsx}'],
           name: 'browser',

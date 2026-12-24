@@ -10,13 +10,30 @@ const createSyntheticCameraStream = () => {
   canvas.width = 640
   canvas.height = 480
   const ctx = canvas.getContext('2d')
-  if (ctx) {
-    ctx.fillStyle = '#22c55e'
-    ctx.fillRect(0, 0, canvas.width, canvas.height)
-    ctx.fillStyle = '#ffffff'
-    ctx.fillRect(160, 120, 320, 240)
+  let frame = 0
+  let stopped = false
+  let rafId = 0
+  const draw = () => {
+    if (stopped) return
+    if (ctx) {
+      ctx.fillStyle = '#22c55e'
+      ctx.fillRect(0, 0, canvas.width, canvas.height)
+      ctx.fillStyle = '#ffffff'
+      ctx.fillRect(160, 120, 320, 240)
+      // Redrawing each frame ensures headless Chromium's requestVideoFrameCallback keeps firing.
+      ctx.fillStyle = frame++ % 2 === 0 ? '#111827' : '#374151'
+      ctx.fillRect(160, 120, 16, 16)
+    }
+    rafId = requestAnimationFrame(draw)
   }
-  return canvas.captureStream(30)
+  draw()
+  return {
+    stream: canvas.captureStream(30),
+    stop: () => {
+      stopped = true
+      cancelAnimationFrame(rafId)
+    },
+  }
 }
 
 const renderPairActivity = () => {
@@ -36,7 +53,7 @@ describe('PairActivity QR scanner', () => {
   })
 
   test('renders visible camera video stream and stops tracks on unmount', async () => {
-    const stream = createSyntheticCameraStream()
+    const { stream, stop } = createSyntheticCameraStream()
     const tracks = stream.getTracks()
     const stopSpies = tracks.map((track) => vi.spyOn(track, 'stop'))
     const scanImageSpy = vi.spyOn(QrScanner, 'scanImage')
@@ -108,6 +125,7 @@ describe('PairActivity QR scanner', () => {
 
     // Unmount should release all camera tracks cleanly
     unmount()
+    stop()
     for (const spy of stopSpies) {
       expect(spy).toHaveBeenCalled()
     }
