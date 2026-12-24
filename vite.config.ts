@@ -97,6 +97,7 @@ export default defineConfig({
     },
   },
   test: {
+    environment: 'node',
     projects: [
       {
         extends: true,
@@ -113,6 +114,7 @@ export default defineConfig({
         test: {
           include: ['**/*.browser.{test,spec}.{ts,tsx}'],
           name: 'browser',
+          environment: 'node',
           includeTaskLocation: true,
           browser: {
             provider: playwright(),
