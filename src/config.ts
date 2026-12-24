@@ -1,3 +1,5 @@
+import { safeHttpUrl } from '~/utils/url'
+
 export interface AppConfig {
   apiUrl: string
   athenaUrl: string
@@ -31,10 +33,10 @@ const parseEnvBool = (value: string | undefined): boolean | undefined => {
 const appCfg: Partial<AppConfig> = typeof window !== 'undefined' && window.__APP_CONFIG__ ? window.__APP_CONFIG__ : {}
 
 export const appConfig: AppConfig = {
-  apiUrl: appCfg.apiUrl ?? (import.meta.env.VITE_API_URL as string | undefined) ?? '',
-  athenaUrl: appCfg.athenaUrl ?? (import.meta.env.VITE_ATHENA_URL as string | undefined) ?? '',
-  billingUrl: appCfg.billingUrl ?? (import.meta.env.VITE_BILLING_URL as string | undefined) ?? 'https://billing.comma.ai',
-  useradminUrl: appCfg.useradminUrl ?? (import.meta.env.VITE_USERADMIN_URL as string | undefined) ?? '',
+  apiUrl: safeHttpUrl(appCfg.apiUrl ?? (import.meta.env.VITE_API_URL as string | undefined)) ?? '',
+  athenaUrl: safeHttpUrl(appCfg.athenaUrl ?? (import.meta.env.VITE_ATHENA_URL as string | undefined)) ?? '',
+  billingUrl: safeHttpUrl(appCfg.billingUrl ?? (import.meta.env.VITE_BILLING_URL as string | undefined)) ?? 'https://billing.comma.ai',
+  useradminUrl: safeHttpUrl(appCfg.useradminUrl ?? (import.meta.env.VITE_USERADMIN_URL as string | undefined)) ?? '',
   githubClientId: appCfg.githubClientId ?? (import.meta.env.VITE_GITHUB_CLIENT_ID as string | undefined) ?? 'Ov23liy0AI1YCd15pypf',
   googleClientId:
     appCfg.googleClientId ??
@@ -49,7 +51,7 @@ export const appConfig: AppConfig = {
     appCfg.mapboxDarkStyleId ?? (import.meta.env.VITE_MAPBOX_DARK_STYLE_ID as string | undefined) ?? 'clcgvbi4f000q15t6o2s8gys3',
   mapboxSatelliteStyleId:
     appCfg.mapboxSatelliteStyleId ?? (import.meta.env.VITE_MAPBOX_SATELLITE_STYLE_ID as string | undefined) ?? 'satellite-streets-v12',
-  sentryDsn: appCfg.sentryDsn ?? (import.meta.env.VITE_SENTRY_DSN as string | undefined) ?? '',
+  sentryDsn: safeHttpUrl(appCfg.sentryDsn ?? (import.meta.env.VITE_SENTRY_DSN as string | undefined)) ?? '',
   sentryEnvironment: appCfg.sentryEnvironment ?? (import.meta.env.VITE_SENTRY_ENVIRONMENT as string | undefined),
   iceServers: appCfg.iceServers ?? [{ urls: ['stun:stun.l.google.com:19302'] }],
   enableLiveView: appCfg.enableLiveView ?? parseEnvBool(import.meta.env.VITE_ENABLE_LIVE_VIEW as string | undefined) ?? true,

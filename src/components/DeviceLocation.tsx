@@ -154,7 +154,7 @@ const DeviceLocation: VoidComponent<DeviceLocationProps> = (props) => {
 
     const icon = L.divIcon({
       className: 'border-none bg-none',
-      html: el.innerHTML,
+      html: el,
       iconSize: [40, 40],
       iconAnchor: [20, 20],
     })
@@ -224,7 +224,13 @@ const DeviceLocation: VoidComponent<DeviceLocationProps> = (props) => {
           <span class="text-sm text-on-surface-variant">{selectedLocation()?.address}</span>
           <Button
             color="secondary"
-            onClick={() => window.open(`https://www.google.com/maps?q=${selectedLocation()!.lat},${selectedLocation()!.lng}`, '_blank')}
+            onClick={() =>
+              window.open(
+                `https://www.google.com/maps?q=${selectedLocation()!.lat},${selectedLocation()!.lng}`,
+                '_blank',
+                'noopener,noreferrer',
+              )
+            }
             trailing={<Icon name="open_in_new" size="20" />}
           >
             Open in Maps

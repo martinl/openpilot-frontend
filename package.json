@@ -28,7 +28,6 @@
     "@vite-pwa/assets-generator": "generate PWA assets during build",
     "@vitest/browser": "run vitest suite in browser using playwright",
     "autoprefixer": "adds css vendor prefixes automatically",
-    "jsdom": "js implementation of the dom (used in testing env which we don't really make use of)",
     "playwright": "take screenshots to post on PRs",
     "postcss": "transforms css with js; autoprefixer and tailwind get plugged into this",
     "solid-devtools": "visualize reactivity graph (consider if necessary)",
@@ -51,7 +50,6 @@
     "@vitest/browser": "^4.1.12",
     "@vitest/browser-playwright": "^4.1.12",
     "autoprefixer": "^10.4.21",
-    "jsdom": "^26.0.0",
     "playwright": "^1.51.1",
     "postcss": "^8.5.3",
     "solid-devtools": "^0.34.0",
@@ -97,6 +95,8 @@
     "workerd"
   ],
   "overrides": {
-    "serialize-javascript": "^7.1.3"
+    "cross-spawn": "^7.1.1",
+    "serialize-javascript": "^7.1.3",
+    "ws": "^8.23.0"
   }
 }
