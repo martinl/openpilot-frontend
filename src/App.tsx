@@ -11,6 +11,7 @@ const Logout = lazy(() => import('./pages/auth/logout'))
 const Auth = lazy(() => import('./pages/auth/auth'))
 
 const Dashboard = lazy(() => import('./pages/dashboard'))
+const Admin = lazy(() => import('./pages/admin'))
 
 import OfflinePage from '~/pages/offline'
 
@@ -19,6 +20,7 @@ export const Routes = () => (
     <Route path="/login" component={Login} />
     <Route path="/logout" component={Logout} />
     <Route path="/auth" component={Auth} />
+    <Route path="/admin/*" component={Admin} />
 
     <Route path="/*dongleId" component={Dashboard} />
   </>
