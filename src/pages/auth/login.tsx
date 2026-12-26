@@ -1,12 +1,16 @@
 import { createSignal } from 'solid-js'
+import { useSearchParams } from '@solidjs/router'
 import { getGitHubAuthUrl } from '~/api/auth'
+import { setPostLoginRedirect } from '~/api/auth/client'
 
 import Button from '~/components/material/Button'
 
 export default function Login() {
+  const [params] = useSearchParams<{ next?: string }>()
   const [agreed, setAgreed] = createSignal(false)
   const handleSignIn = () => {
     if (!agreed()) return
+    setPostLoginRedirect(params.next)
     window.location.href = getGitHubAuthUrl()
   }
 
