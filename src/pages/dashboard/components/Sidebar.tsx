@@ -196,6 +196,10 @@ const Sidebar: VoidComponent<{ devices: Device[] | undefined; dongleId: string |
                 <span class="text-sm text-on-surface">Useradmin</span>
               </a>
             </Show>
+            <A href="/jwt" onClick={go} class="flex items-center gap-2 px-3 py-2 hover:bg-surface-container-highest">
+              <Icon class="text-on-surface-variant" name="key" size="20" />
+              <span class="text-sm text-on-surface">API Token</span>
+            </A>
             <A
               href="/logout"
               onClick={go}

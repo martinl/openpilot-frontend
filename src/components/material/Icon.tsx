@@ -9,6 +9,7 @@ export const Icons = [
   'expand_more', 'file_copy', 'flag', 'fullscreen', 'fullscreen_exit', 'home', 'info', 'keyboard_arrow_down', 'keyboard_arrow_up', 'local_fire_department', 'logout', 'menu', 'movie', 'my_location',
   'open_in_new', 'payments', 'person', 'progress_activity', 'satellite_alt', 'search', 'settings', 'upload', 'videocam', 'volume_off', 'volume_up', 'refresh',
   'login', 'person_off', 'autorenew', 'close_small', 'pause', 'play_arrow', 'clear_all', 'share', 'terminal', 'bolt',
+  'key', 'visibility', 'visibility_off',
 ] as const
 
 export type IconName = (typeof Icons)[number]

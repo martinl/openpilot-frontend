@@ -1,7 +1,7 @@
 import { createSignal, Show } from 'solid-js'
 import { Navigate, useNavigate, useSearchParams } from '@solidjs/router'
 
-import { refreshAccessToken } from '~/api/auth/client'
+import { consumePostLoginRedirect, refreshAccessToken } from '~/api/auth/client'
 import Button from '~/components/material/Button'
 import Icon from '~/components/material/Icon'
 
@@ -18,7 +18,7 @@ export default function Auth() {
   const { code, provider } = params
   if (code && provider) {
     void refreshAccessToken(code, provider)
-      .then(() => navigate('/'))
+      .then(() => navigate(consumePostLoginRedirect() ?? '/', { replace: true }))
       .catch((err) => {
         console.error(err)
         if (err instanceof Error && err.message) {
